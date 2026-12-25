@@ -7,7 +7,5 @@ pose, forts, legers, cam = EXOS[cle]; m = Mannequin(corps); sc = Scene(m, m.masq
 objets = {}
 for i in range(nb):
     x = pose(m, i / (nb - 1))
-    for n, (p, a) in x.items():
-        if n not in objets: objets[n] = sc.barre() if n == 'barre' else sc.haltere()
-        sc.mettre(objets[n], p, a)
+    for n, v in x.items(): sc.placer(objets, n, v)
     sc.rendre(f'{dossier}/{cle}-{i:02d}.png')

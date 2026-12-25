@@ -24,6 +24,7 @@ MUSCLES = {
     'biceps': [((.26, -.065, 1.31), (.335, -.065, 1.22), .045)],
     'deltoides': [((.20, -.03, 1.42), (.245, -.03, 1.37), .068)],
     'deltoideAvant': [((.185, -.075, 1.40), (.225, -.08, 1.35), .052)],
+    'deltoideArriere': [((.195, .05, 1.41), (.245, .045, 1.35), .058)],
     'mollets': [((.165, .05, .42), (.175, .045, .30), .06)],
     'abdominaux': [((.035, -.12, 1.20), (.035, -.10, .98), .06)],
 }
@@ -110,7 +111,8 @@ def matiere(nom, couleur, rugosite=.5, metal=0):
     return m
 
 class Scene:
-    def __init__(s, man, masque, vise, distance, azimut, hauteur, taille=(480, 384), focale=70, echant=48):
+    def __init__(s, man, masque, vise, distance, azimut, hauteur, taille=None, focale=70, echant=48):
+        import os; taille = taille or tuple(int(x) for x in os.environ.get('TAILLE', '480x384').split('x'))
         bpy.ops.wm.read_factory_settings(use_empty=True); s.man, s.outils = man, []
         sc = s.sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = echant; sc.cycles.use_denoising = True
         sc.cycles.max_bounces = 4; sc.render.resolution_x, sc.render.resolution_y = taille; sc.render.film_transparent = True
@@ -145,6 +147,29 @@ class Scene:
         e = bpy.data.objects.new('h', None); s.sc.collection.objects.link(e); s._cyl(.015, .2, 0, s.acier, e)
         for g in (-1, 1): s._cyl(r, .075, g * .10, s.fonte, e)
         return e
+    def boite(s, dim, p, incl=0, mat=None):
+        bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.scale = dim; bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        b = o.modifiers.new('b', 'BEVEL'); b.width = min(.02, min(dim) * .3); b.segments = 3; o.data.shade_smooth(); o.data.materials.append(mat or s.mousse); s.poserBoite(o, p, incl); return o
+    @staticmethod
+    def poserBoite(o, p, incl=0): o.location = Vector(p); o.rotation_euler = (math.radians(incl), 0, 0)
+    def tige(s, r, mat=None):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r, depth=1); o = bpy.context.object; o.data.shade_smooth(); o.data.materials.append(mat or s.acier); return o
+    @staticmethod
+    def tendre(o, a, b): # tige ou câble entre deux points
+        a, b = Vector(a), Vector(b); o.location = (a + b) / 2; o.scale = (1, 1, max(.001, (b - a).length)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(b - a)
+    def placer(s, objets, nom, x):
+        """Le début du nom dit quoi dessiner : barre, haltere, disque (position, axe) ; tige, cable, rouleau (a, b) ; boite (dimensions, position, inclinaison)."""
+        g = nom.split('_')[0]
+        if nom not in objets:
+            if g == 'barre': objets[nom] = s.barre()
+            elif g in ('haltere', 'leger'): objets[nom] = s.haltere(.062 if g == 'haltere' else .042)
+            elif g == 'disque': objets[nom] = e = bpy.data.objects.new('d', None); s.sc.collection.objects.link(e); s._cyl(.225, .045, 0, s.fonte, e); s._cyl(.0675, .062, 0, s.acier, e)
+            elif g == 'boite': objets[nom] = s.boite(x[0], x[1], x[2])
+            else: objets[nom] = s.tige({'tige': .0145, 'cable': .005, 'rouleau': .055, 'poteau': .03}[g], s.mousse if g == 'rouleau' else s.fonte if g in ('cable', 'poteau') else s.acier)
+        o = objets[nom]
+        if g == 'boite': s.poserBoite(o, x[1], x[2])
+        elif g in ('tige', 'cable', 'rouleau', 'poteau'): s.tendre(o, *x)
+        else: s.mettre(o, *x)
     @staticmethod
     def mettre(o, p, ax=(1, 0, 0)): o.location = Vector(p); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((1, 0, 0)).rotation_difference(Vector(ax))
     def rendre(s, fichier):

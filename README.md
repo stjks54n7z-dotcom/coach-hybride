@@ -22,6 +22,7 @@ Ouvrir l'adresse du site dans Safari, puis **Partager**, **Sur l'écran d'accuei
 - `site/js/sauvegarde.js` : format des données, migrations, export et import
 - `site/js/stockage.js` : IndexedDB
 - `site/js/ecran*.js` : un fichier par écran
+- `site/js/wod.js`, `sons.js` : minuteur de WOD et sons, fabriqués sans fichier
 - `site/js/hevy.js`, `sante.js`, `santeWorker.js` : lecture des fichiers importés
 - `site/sw.js` : hors ligne et mises à jour
 - `tests/` : tests avec des données inventées. `npm test`, sans rien installer (Node 22)

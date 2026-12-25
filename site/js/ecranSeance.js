@@ -69,7 +69,7 @@ function mouvement(cle, nom) {
   const a = ANIMATIONS[cle], ouvert = ouverts.has(cle);
   return html`<div class="mouvement"><button class="bouton petit secondaire" id="mvt-${cle}" aria-expanded="${String(ouvert)}" data-act="mouvement" data-v="${cle}">${ouvert ? 'Masquer le mouvement' : 'Voir le mouvement'}</button>
     ${ouvert ? html`<canvas class="an" width="${LARGEUR}" height="${HAUTEUR}" role="img" aria-label="${nom}. ${a.description}" data-anim="${cle}"></canvas>
-      <p class="petit-texte"><span class="pastille"></span>Muscles : <strong>${a.forts}</strong>. En plus clair : ${a.legers}.</p>
+      <p class="petit-texte"><span class="pastille"></span>Muscles : <strong>${a.forts}</strong>.${a.legers ? ` En plus clair : ${a.legers}.` : ''}</p>
       <button class="bouton petit secondaire" id="lecture-${cle}" data-act="lecture" data-v="${cle}">${enLecture(cle) ? 'Pause' : 'Lire'}</button>
       <ul class="puces petit-texte">${a.reperes.map(r => html`<li>${r}</li>`)}</ul>` : ''}</div>`;
 }
