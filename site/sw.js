@@ -11,7 +11,7 @@ const FICHIERS = [
 ];
 // Les images des mouvements sont rangées à part : une mise à jour de l'appli ne les télécharge pas à nouveau.
 // Leur empreinte est vérifiée par « npm test », qui donne la nouvelle valeur si une image change.
-const IMAGES = PREFIXE + 'mouvements-' + 'EMPREINTE';
+const IMAGES = PREFIXE + 'mouvements-' + '5e168c63da';
 const MOUVEMENTS = [
   'mouvements/squat.webp', 'mouvements/souleve.webp', 'mouvements/haltSol.webp', 'mouvements/couche.webp', 'mouvements/devHalteres.webp',
   'mouvements/rowingHaltere.webp', 'mouvements/elevations.webp', 'mouvements/mollets.webp', 'mouvements/tirage.webp', 'mouvements/fentes.webp',
