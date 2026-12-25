@@ -1,6 +1,6 @@
 // Lecture du fichier CSV exporté par Hevy. Fonctions pures, tolérantes sur les noms de colonnes.
 import { lireNombre, dateValide, semaineDeDate, idSeance, prescription, variante, estAllegee } from './calculs.js';
-import { COMPOSITION, EXERCICES } from './programme.js';
+import { COMPOSITION, EXERCICES, estPerso } from './programme.js';
 
 const simple = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -52,7 +52,7 @@ const MOTIFS = [
   [/straight arm|bras tendus/, 'tirageTendus'], [/lat pulldown|tirage vertical/, 'tirage'], [/lateral raise|elevations? laterale/, 'elevations'], [/face pull/, 'facePull'],
   [/standing calf|mollets debout/, 'mollets'], [/^plank|^planche/, 'planche'], [/dead bug/, 'deadBug'],
 ];
-export const reconnaitre = nom => { const n = simple(nom); return MOTIFS.find(([m]) => m.test(n))?.[1] ?? null; };
+export const reconnaitre = nom => { const n = simple(nom); const perso = Object.keys(EXERCICES).find(c => estPerso(c) && simple(EXERCICES[c].nom) === n); return perso ?? MOTIFS.find(([m]) => m.test(n))?.[1] ?? null; };
 const COURSE = /^(running|run|course|treadmill|tapis)\b/;
 
 export function lireHevy(texte) {

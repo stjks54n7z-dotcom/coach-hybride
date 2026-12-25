@@ -4,6 +4,7 @@ import { etat, enregistrer, changerReglages } from './stockage.js';
 import { html, avis, coche, icone, aller, demander } from './ui.js';
 import { trouverSeance, estFaite, historique, resumeSeries, coursesDeSemaine } from './suiviCalculs.js';
 import { ANIMATIONS, LARGEUR, HAUTEUR, demarrer, enLecture, basculerLecture } from './animations.js';
+import { menuExercices } from './ecranComposer.js';
 import { courante, detailCourse, basculer, idProposition, texteProposition } from './ecranSemaine.js';
 
 let vue = null; // séance affichée : { s, presc }
@@ -35,7 +36,9 @@ function preparer(semaine, type) {
 }
 // Aligne la séance sur la version choisie, sans jamais retirer une série validée.
 function composer(s, tailler = false) {
-  const presc = C.prescription(s.type, s.semaine, etat.reglages, { passage: s.passage, courte: s.courte });
+  const presc = C.prescription(s.type, s.semaine, etat.reglages, { passage: s.passage, courte: s.courte, sans: s.sans, plus: s.plus })
+    // Séance déjà faite : un exercice ajouté depuis au programme n'y apparaît pas.
+    .filter(f => tailler || !s.faite || !aNotes(s) || s.exercices.some(x => x.emplacement === f.emplacement));
   const exercices = presc.map(f0 => {
     const e = s.exercices.find(x => x.emplacement === f0.emplacement);
     const f = C.variante(f0, e?.cle ?? f0.cle, s.semaine, etat.reglages, s.passage);
@@ -51,9 +54,8 @@ function composer(s, tailler = false) {
   s.exercices = [...exercices, ...s.exercices.filter(e => !places.has(e.emplacement) && e.series.some(x => x.valide))];
 }
 function ficheDe(s, e) {
-  const complet = C.prescription(s.type, s.semaine, etat.reglages, { passage: s.passage });
-  const courte = s.courte && C.prescription(s.type, s.semaine, etat.reglages, { passage: s.passage, courte: true }).find(f => f.emplacement === e.emplacement);
-  const f0 = courte || complet.find(f => f.emplacement === e.emplacement);
+  const courte = s.courte && C.prescription(s.type, s.semaine, etat.reglages, { passage: s.passage, courte: true, sans: s.sans, plus: s.plus }).find(f => f.emplacement === e.emplacement);
+  const f0 = courte || C.prescription(s.type, s.semaine, etat.reglages, { passage: s.passage, cles: [e.emplacement] })[0];
   return { f0, f: { ...C.variante(f0, e.cle, s.semaine, etat.reglages, s.passage), series: f0.series } };
 }
 const garder = () => enregistrer('seances', vue.s);
@@ -94,7 +96,7 @@ function carteExercice(e, i) {
     ${mouvement(f.cle, f.nom)}
     <div class="series"><div class="serie tetes" aria-hidden="true"><span></span><span>${f.unite === 'paire' ? 'kg, chacun' : f.unite === 'ajout' ? 'kg ajoutés' : 'kg'}</span><span>${f.duree ? 'secondes' : f.parJambe ? 'reps/jambe' : 'reps'}</span><span>RPE</span><span>Fait</span></div>
       ${e.series.map((_, j) => html`${ligneSerie(e, f, i, j)}${j === active && f.unite !== 'aucune' ? html`<div class="pas" role="group" aria-label="Régler la charge de la série ${j + 1}">${[-2.5, -1.25, 1.25, 2.5].map(d => html`<button id="pas-${i}-${d}" data-act="pas" data-v="${i}/${j}/${d}" aria-label="${d > 0 ? 'Ajouter' : 'Retirer'} ${C.nombre(Math.abs(d))} kg">${d > 0 ? '+' : '-'}${C.nombre(Math.abs(d))}</button>`)}</div>` : ''}`)}</div>
-    <div class="rangee">${autreCharge ? html`<button class="bouton petit secondaire" data-act="prevue" data-v="${i}">Mettre la charge prévue : ${C.texteCharge({ ...f, chargeMax: null })}</button>` : ''}<button class="bouton petit secondaire" data-act="ajouter" data-v="${i}">Ajouter une série</button></div></section>`;
+    <div class="rangee">${autreCharge ? html`<button class="bouton petit secondaire" data-act="prevue" data-v="${i}">Mettre la charge prévue : ${C.texteCharge({ ...f, chargeMax: null })}</button>` : ''}<button class="bouton petit secondaire" data-act="ajouter" data-v="${i}">Ajouter une série</button><button class="bouton petit secondaire" data-act="retirer" data-v="${i}" aria-label="Retirer ${f.nom}" ${vue.s.exercices.length > 1 ? '' : html`disabled`}>Retirer l'exercice</button></div></section>`;
 }
 
 function choisir() {
@@ -130,6 +132,7 @@ export function rendre([sem, type]) {
     <div class="segments" role="group" aria-label="Version"><button id="v-complete" aria-pressed="${String(!s.courte)}" data-act="version" data-v="">Complète</button><button id="v-courte" aria-pressed="${String(s.courte)}" data-act="version" data-v="1">25 min</button></div>
     ${s.courte ? html`<p class="doux petit-texte">Enchaîne les deux exercices secondaires, puis repose-toi 1 min.</p>` : ''}
     ${s.exercices.map(carteExercice)}
+    <div class="rangee"><button class="bouton secondaire" data-act="ajouterExo">Ajouter un exercice</button><a class="bouton secondaire" href="#composer/${type}">Modifier la séance ${type}</a></div>
     <div class="champ"><label for="date">Date de la séance</label><input type="date" id="date" value="${s.date}" data-change="date"></div>
     <button class="bouton large" data-act="terminer">${s.faite ? 'Séance faite. Retour à la semaine' : 'Terminer la séance'}</button>
     <p class="doux petit-texte">Chaque série est enregistrée tout de suite. RPE 8 = 2 reps en réserve.</p></div>`;
@@ -176,9 +179,35 @@ export const actions = {
     const enchaine = s.courte && i > 0;
     if (!reste) await lancerRepos(0);
     else if (!enchaine) await lancerRepos(ficheDe(s, e).f.repos);
-    else if (i === 2) await lancerRepos(60);
+    else if (i === s.exercices.length - 1) await lancerRepos(60);
   },
   async ajouter(v, { rendre }) { const e = vue.s.exercices[v]; e.series.push({ ...e.series.at(-1), rpe: null, valide: false }); await garder(); rendre(); },
+  async retirer(v, { rendre }) {
+    const { s } = vue, e = s.exercices[v], cle = e.emplacement, valides = e.series.some(x => x.valide), l = C.compositionDe(s.type, etat.reglages), habituel = l.includes(cle);
+    const choix = await demander(`Retirer « ${P.EXERCICES[e.cle].nom} » ?`, valides ? 'Les séries validées sur cet exercice dans cette séance seront effacées.' : '',
+      [{ valeur: 'jour', texte: 'Cette fois seulement' }, ...(habituel && l.length > 1 ? [{ valeur: 'toujours', texte: `De toutes les séances ${s.type}` }] : [])]);
+    if (!choix) return;
+    if (choix === 'toujours') await changerReglages({ composition: { ...etat.reglages.composition, [s.type]: l.filter(c => c !== cle) } });
+    else if (habituel) s.sans = [...(s.sans ?? []), cle];
+    s.plus = (s.plus ?? []).filter(c => c !== cle);
+    s.exercices.splice(v, 1); focus = null;
+    await garder(); rendre();
+  },
+  async ajouterExo(_, { rendre }) {
+    const { s } = vue, l = C.compositionDe(s.type, etat.reglages);
+    if (s.exercices.length >= P.MAX_EXERCICES) { avis(`${P.MAX_EXERCICES} exercices au maximum.`); return; }
+    const choix = await demander('Ajouter un exercice', html`${menuExercices(s.exercices.flatMap(e => [e.emplacement, e.cle]))}<p class="petit-texte">Il n'est pas dans la liste ? <a href="#composer/${s.type}">Créer un exercice</a></p>`,
+      [{ valeur: 'jour', texte: 'Cette fois seulement' }, { valeur: 'toujours', texte: `À toutes les séances ${s.type}` }]);
+    const cle = document.getElementById('choix-exo')?.value;
+    if (!choix) return;
+    if (!cle) { avis('Choisis un exercice.'); return; }
+    s.sans = (s.sans ?? []).filter(c => c !== cle);
+    if (choix === 'toujours' && !l.includes(cle)) await changerReglages({ composition: { ...etat.reglages.composition, [s.type]: [...l, cle] } });
+    if (s.courte || choix === 'jour' && !l.includes(cle)) s.plus = [...(s.plus ?? []), cle];
+    // Ajouté tout de suite, même en version courte ou dans une séance déjà faite.
+    if (!s.exercices.some(e => e.emplacement === cle)) { const [f] = C.prescription(s.type, s.semaine, etat.reglages, { passage: s.passage, cles: [cle] }); s.exercices.push({ emplacement: cle, cle: f.cle, prevu: reference(f), series: nouvellesSeries(f, s.id) }); }
+    await garder(); rendre();
+  },
   async prevue(v, { rendre }) { const e = vue.s.exercices[v], { f } = ficheDe(vue.s, e); aVenir(e).forEach(x => { x.charge = f.charge; }); await garder(); rendre(); },
   async alternative(v, { rendre }) {
     const k = v.indexOf('-'), e = vue.s.exercices[+v.slice(0, k)], cle = v.slice(k + 1);

@@ -1,7 +1,7 @@
 // Forme des données, migrations, export et import. Fonctions pures.
 import { dateValide, dateLocale, lundiDe, nouvelleReprise } from './calculs.js';
 import { minuteurDefaut, normaliserMinuteur } from './wod.js';
-import { DEFAUTS, EXERCICES, TYPES_COURSE } from './programme.js';
+import { COMPOSITION, DEFAUTS, EXERCICES, MAX_EXERCICES, TYPES_COURSE, declarer } from './programme.js';
 
 export const VERSION_SCHEMA = 1;
 export const COLLECTIONS = ['seances', 'courses', 'bilans', 'importees'];
@@ -15,7 +15,7 @@ export function migrer(donnees, version, migrations = MIGRATIONS) {
 
 export const reglagesDefaut = () => ({
   modifieLe: 0, reprises: [{ debut: DEFAUTS.debut, semaine: 1 }], temps5km: DEFAUTS.temps5km,
-  epauleSensible: true, accordKine: false, facteurs: {}, allegees: [], ignores: [], minuteur: minuteurDefaut(),
+  epauleSensible: true, accordKine: false, facteurs: {}, allegees: [], ignores: [], minuteur: minuteurDefaut(), composition: {}, persos: [],
 });
 
 /* ---------- Contrôle de chaque champ : un fichier importé peut contenir n'importe quoi ---------- */
@@ -36,11 +36,19 @@ const exercice = e => {
   };
 };
 
+const clesConnues = (x, max = MAX_EXERCICES) => [...new Set(liste(x).filter(c => typeof c === 'string' && Object.hasOwn(EXERCICES, c)))].slice(0, max);
+const perso = p => {
+  if (typeof p?.cle !== 'string' || !/^perso-[a-z0-9]{1,20}$/.test(p.cle) || !txt(p.nom).trim()) return null;
+  const min = ent(p.reps?.[0], 1, 600) ?? 8, max = ent(p.reps?.[1], 1, 600) ?? 12;
+  return { cle: p.cle, nom: txt(p.nom, 60), unite: ['libre', 'paire', 'aucune'].includes(p.unite) ? p.unite : 'libre', duree: p.duree === true, reps: [min, Math.max(min, max)], ...(p.cache === true ? { cache: true } : {}) };
+};
+
 export const NORMALISER = {
   seances(s) {
     const passage = ent(s?.passage, 0, 1000), semaine = ent(s?.semaine, 1, 12);
     if (passage == null || semaine == null || !['A', 'B', 'C', 'R'].includes(s.type) || !dateValide(s.date)) return null;
-    return { id: `${passage}-${semaine}-${s.type}`, passage, semaine, type: s.type, date: s.date, faite: s.faite === true, courte: s.courte === true,
+    const sans = clesConnues(s.sans, 40), plus = clesConnues(s.plus);
+    return { ...(sans.length ? { sans } : {}), ...(plus.length ? { plus } : {}), id: `${passage}-${semaine}-${s.type}`, passage, semaine, type: s.type, date: s.date, faite: s.faite === true, courte: s.courte === true,
       allegee: s.allegee === true, exercices: liste(s.exercices).slice(0, 20).map(exercice).filter(Boolean), modifieLe: temps(s.modifieLe) };
   },
   courses(c) {
@@ -69,9 +77,14 @@ export function normaliserReglages(r) {
     .reduce((acc, x) => nouvelleReprise(acc, x.debut, x.semaine), []);
   const facteurs = {};
   for (const [c, f] of Object.entries(r.facteurs ?? {})) if (Object.hasOwn(EXERCICES, c) && num(f, -1000, 1000) != null) facteurs[c] = f;
+  // Les exercices créés sont déclarés d'abord : les séances et la composition peuvent s'y référer.
+  const persos = [...new Map(liste(r.persos).map(perso).filter(Boolean).map(p => [p.cle, p])).values()].slice(0, 200);
+  declarer(persos);
+  const composition = {};
+  for (const t of Object.keys(COMPOSITION)) { const l = clesConnues(r.composition?.[t]); if (l.length) composition[t] = l; }
   const textes = x => liste(x).filter(idOk).slice(-500);
   return { modifieLe: temps(r.modifieLe), reprises: reprises.length ? reprises : d.reprises, temps5km: num(r.temps5km, 600, 7200) ?? d.temps5km,
-    epauleSensible: r.epauleSensible !== false, accordKine: r.accordKine === true, facteurs, allegees: textes(r.allegees), ignores: textes(r.ignores), minuteur: normaliserMinuteur(r.minuteur) };
+    epauleSensible: r.epauleSensible !== false, accordKine: r.accordKine === true, facteurs, allegees: textes(r.allegees), ignores: textes(r.ignores), minuteur: normaliserMinuteur(r.minuteur), composition, persos };
 }
 
 /* ---------- Export ---------- */
@@ -102,6 +115,9 @@ export function lireSauvegarde(texte) {
 // Fusion : rien n'est supprimé ; pour un même élément, la version modifiée le plus récemment gagne.
 export function fusionner(local, importe) {
   const r = { reglages: importe.reglages.modifieLe > local.reglages.modifieLe ? importe.reglages : local.reglages };
+  // Les exercices créés des deux côtés sont gardés : des séances peuvent les utiliser.
+  const siens = new Map([...importe.reglages.persos, ...local.reglages.persos, ...r.reglages.persos].map(p => [p.cle, p]));
+  r.reglages = { ...r.reglages, persos: [...siens.values()] };
   for (const c of COLLECTIONS) {
     const m = new Map(local[c].map(x => [x.id, x]));
     for (const x of importe[c]) if (!m.has(x.id) || x.modifieLe > m.get(x.id).modifieLe) m.set(x.id, x);

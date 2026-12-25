@@ -6,7 +6,7 @@ const CACHE = PREFIXE + VERSION;
 const FICHIERS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png',
-  'js/animations.js', 'js/app.js', 'js/calculs.js', 'js/ecranImport.js', 'js/ecranMinuteur.js', 'js/ecranProgramme.js', 'js/ecranReglages.js', 'js/ecranSeance.js', 'js/ecranSemaine.js',
+  'js/animations.js', 'js/app.js', 'js/calculs.js', 'js/ecranComposer.js', 'js/ecranImport.js', 'js/ecranMinuteur.js', 'js/ecranProgramme.js', 'js/ecranReglages.js', 'js/ecranSeance.js', 'js/ecranSemaine.js',
   'js/ecranSuivi.js', 'js/graphiques.js', 'js/hevy.js', 'js/programme.js', 'js/sante.js', 'js/santeWorker.js', 'js/sauvegarde.js', 'js/sons.js', 'js/stockage.js', 'js/suiviCalculs.js', 'js/ui.js', 'js/wod.js',
 ];
 // Les images des mouvements sont rangées à part : une mise à jour de l'appli ne les télécharge pas à nouveau.

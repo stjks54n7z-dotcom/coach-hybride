@@ -7,10 +7,11 @@ import * as seance from './ecranSeance.js';
 import * as minuteur from './ecranMinuteur.js';
 import * as suivi from './ecranSuivi.js';
 import * as programme from './ecranProgramme.js';
+import * as composer from './ecranComposer.js';
 import * as reglages from './ecranReglages.js';
 import * as imports from './ecranImport.js';
 
-const ECRANS = { semaine, seance, minuteur, suivi, programme, reglages, import: imports };
+const ECRANS = { semaine, seance, minuteur, suivi, programme, composer, reglages, import: imports };
 const NOMS = { semaine: 'Semaine', seance: 'Séance', minuteur: 'Minuteur', suivi: 'Suivi', programme: 'Programme', reglages: 'Réglages' };
 const ecran = document.getElementById('ecran');
 let route = '', nom = 'semaine', params = [];
@@ -23,9 +24,9 @@ function rendre() {
   if (!Object.hasOwn(ECRANS, nom)) { nom = 'semaine'; params = []; }
   const actif = document.activeElement?.id;
   ecran.innerHTML = ECRANS[nom].rendre(params);
-  document.getElementById('onglets').innerHTML = html`${Object.keys(NOMS).map(n => html`<a href="#${n}" ${n === (nom === 'import' ? 'reglages' : nom) ? html`aria-current="page"` : ''}>${icone(n)}${NOMS[n]}</a>`)}`;
+  document.getElementById('onglets').innerHTML = html`${Object.keys(NOMS).map(n => html`<a href="#${n}" ${n === ({ import: 'reglages', composer: 'programme' }[nom] ?? nom) ? html`aria-current="page"` : ''}>${icone(n)}${NOMS[n]}</a>`)}`;
   if (nom !== 'minuteur') document.body.classList.remove('plein');
-  document.title = `${NOMS[nom] ?? 'Import'} - Coach hybride`;
+  document.title = `${NOMS[nom] ?? { composer: 'Mes exercices' }[nom] ?? 'Import'} - Coach hybride`;
   if (change) { scrollTo(0, 0); ecran.focus({ preventScroll: true }); }
   else if (actif && actif !== 'ecran') document.getElementById(actif)?.focus({ preventScroll: true });
 }

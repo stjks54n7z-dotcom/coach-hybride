@@ -82,7 +82,7 @@ test('programme : tableau des mouvements principaux', () => {
 
 test('programme : exercices secondaires et semaines allégées', () => {
   const lire = (t, s) => Object.fromEntries(C.prescription(t, s, R()).map(f => [f.cle, `${C.texteSeries(f)} ${C.texteCharge(f)}`.trim()]));
-  assert.deepEqual(lire('A', 1), { squat: '5x5 80 kg', devHalteres: '3x8-10 2x22 kg', rowingHaltere: '3x8-10 30 kg', elevations: '3x12-15 4-6 kg', mollets: '3x10-15 charge libre' });
+  assert.deepEqual(lire('A', 1), { squat: '5x5 80 kg', devHalteres: '3x8-10 2x22 kg', rowingHaltere: '3x8-10 30 kg', elevations: '3x12-15 4-6 kg' });
   assert.deepEqual(lire('B', 5), { souleve: '4x4 110 kg', tirage: '3x8-10 59 kg', fentes: '3x8 par jambe 2x14 kg', landmine: '3x8-10 barre seule', planche: '3x30-45 s' });
   assert.equal(lire('B', 1).fentes, '3x8 par jambe 2x10 kg');
   assert.equal(lire('C', 9).roumain, '3x8 80 kg');
@@ -183,4 +183,19 @@ test('épaule et rappel de sauvegarde', () => {
   assert.equal(C.sauvegardeAncienne('2027-01-01', null, '2027-01-15'), false);
   assert.equal(C.sauvegardeAncienne('2027-01-01', null, '2027-01-16'), true);
   assert.equal(C.sauvegardeAncienne(null, null, '2027-01-16'), false);
+});
+
+test('composition choisie : retrait, ajout, version courte', () => {
+  const r = { facteurs: {}, epauleSensible: true, composition: { A: ['squat', 'rowingHaltere', 'legCurl', 'mollets'] } };
+  const lire = o => C.prescription('A', 1, r, o).map(f => f.emplacement);
+  assert.deepEqual(lire(), ['squat', 'rowingHaltere', 'legCurl', 'mollets']);
+  assert.deepEqual(lire({ sans: ['mollets'], plus: ['presse'] }), ['squat', 'rowingHaltere', 'legCurl', 'presse']);
+  assert.deepEqual(lire({ courte: true }), ['squat', 'rowingHaltere', 'legCurl']);
+  assert.deepEqual(lire({ courte: true, sans: ['legCurl'], plus: ['presse'] }), ['squat', 'rowingHaltere', 'presse']);
+  // Le couché barre ajouté ailleurs garde la protection de l'épaule.
+  assert.equal(C.prescription('A', 6, { ...r, composition: { A: ['couche'] } })[0].cle, 'haltSol');
+});
+test('chaque exercice peut être ajouté pour lui-même', async () => {
+  const { EXERCICES } = await import('../site/js/programme.js');
+  for (const cle of Object.keys(EXERCICES)) for (const s of [1, 4, 12]) { const [f] = C.prescription('B', s, { facteurs: {} }, { cles: [cle] }); assert.ok(f.repsMin > 0 && f.series > 0 && C.texteSeries(f), cle); }
 });

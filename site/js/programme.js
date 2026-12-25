@@ -52,24 +52,33 @@ export const EXERCICES = {
   rowingAssis: { nom: 'Rowing assis', unite: 'kg', inc: 1.25, pas: 0.25, haut: true, reps: [10, 10], base: [[1, 52], [5, 59]], allege: 45, alt: 'rowingMachine' },
   facePull: { nom: 'Face pull léger', unite: 'libre', leger: true, haut: true, epaule: true, reps: [15, 15], alt: 'oiseau' },
 
-  // Alternatives : même nombre de séries et de reps, charge choisie par l'utilisateur.
-  presse: { nom: 'Presse à cuisses', unite: 'libre', inc: 2.5 },
-  trapBar: { nom: 'Soulevé trap bar', unite: 'libre', inc: 2.5 },
-  goblet: { nom: 'Goblet squat', unite: 'libre', inc: 2.5 },
-  pompes: { nom: 'Pompes mains surélevées', unite: 'aucune', haut: true },
-  rowingPoitrine: { nom: 'Rowing poitrine appuyée', unite: 'libre', inc: 1.25, haut: true },
-  molletsPresse: { nom: 'Mollets à la presse', unite: 'libre', inc: 2.5 },
-  tirageTendus: { nom: 'Tirage bras tendus léger', unite: 'libre', leger: true, haut: true },
-  monteesBanc: { nom: 'Montées sur banc', unite: 'libre', inc: 2.5 },
-  elevationsOmoplate: { nom: "Élévations dans le plan de l'omoplate", unite: 'libre', leger: true, haut: true },
-  deadBug: { nom: 'Dead bug', unite: 'aucune' },
-  legCurl: { nom: 'Leg curl', unite: 'libre', inc: 2.5 },
-  rowingMachine: { nom: 'Rowing machine', unite: 'libre', inc: 1.25, haut: true },
-  oiseau: { nom: 'Oiseau léger', unite: 'libre', leger: true, haut: true },
+  // Alternatives : reprennent les séries et les reps de l'exercice remplacé, charge choisie par l'utilisateur.
+  // reps : utilisé quand l'exercice est ajouté pour lui-même.
+  presse: { nom: 'Presse à cuisses', unite: 'libre', inc: 2.5, reps: [8, 10] },
+  trapBar: { nom: 'Soulevé trap bar', unite: 'libre', inc: 2.5, reps: [5, 8] },
+  goblet: { nom: 'Goblet squat', unite: 'libre', inc: 2.5, reps: [8, 10] },
+  pompes: { nom: 'Pompes mains surélevées', unite: 'aucune', haut: true, reps: [8, 12] },
+  rowingPoitrine: { nom: 'Rowing poitrine appuyée', unite: 'libre', inc: 1.25, haut: true, reps: [8, 10] },
+  molletsPresse: { nom: 'Mollets à la presse', unite: 'libre', inc: 2.5, reps: [10, 15] },
+  tirageTendus: { nom: 'Tirage bras tendus léger', unite: 'libre', leger: true, haut: true, reps: [12, 15] },
+  monteesBanc: { nom: 'Montées sur banc', unite: 'libre', inc: 2.5, reps: [8, 10], parJambe: true },
+  elevationsOmoplate: { nom: "Élévations dans le plan de l'omoplate", unite: 'libre', leger: true, haut: true, reps: [12, 15] },
+  deadBug: { nom: 'Dead bug', unite: 'aucune', reps: [8, 12] },
+  legCurl: { nom: 'Leg curl', unite: 'libre', inc: 2.5, reps: [8, 12] },
+  rowingMachine: { nom: 'Rowing machine', unite: 'libre', inc: 1.25, haut: true, reps: [8, 12] },
+  oiseau: { nom: 'Oiseau léger', unite: 'libre', leger: true, haut: true, reps: [12, 15] },
 };
 
+// Exercices créés par l'utilisateur : ajoutés à la liste à la lecture des réglages.
+export const estPerso = cle => cle.startsWith('perso-');
+export function declarer(persos) {
+  for (const p of persos) EXERCICES[p.cle] = { nom: p.nom, unite: p.unite, reps: p.reps, ...(p.duree ? { duree: true } : { inc: p.unite === 'paire' ? 1.25 : 2.5 }) };
+}
+export const MAX_EXERCICES = 12;
+
+// Exercices de départ. L'utilisateur peut les changer (réglage « composition »).
 export const COMPOSITION = {
-  A: ['squat', 'devHalteres', 'rowingHaltere', 'elevations', 'mollets'],
+  A: ['squat', 'devHalteres', 'rowingHaltere', 'elevations'],
   B: ['souleve', 'tirage', 'fentes', 'landmine', 'planche'],
   C: ['squatTech', 'couche', 'roumain', 'rowingAssis', 'facePull'],
 };

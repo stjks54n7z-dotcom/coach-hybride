@@ -81,6 +81,7 @@ export const idSeance = (passage, semaine, type) => `${passage}-${semaine}-${typ
 
 /* ---------- Charges et prescriptions ---------- */
 const arrondi = (x, pas) => Math.round((x + 1e-9) / pas) * pas;
+const vide = [];
 const palier = (base, semaine) => base.filter(([s]) => s <= semaine).at(-1)[1];
 
 // Charge de référence de base (celle du début), avant réglage personnel.
@@ -132,11 +133,20 @@ function fiche(cle, semaine, ctx) {
 
 export const coucheAutorise = reglages => !reglages.epauleSensible || !!reglages.accordKine;
 
-export function prescription(type, semaine, reglages, { passage = 0, courte = false } = {}) {
+// Exercices d'une séance : ceux du programme ou ceux choisis, moins « sans », plus « plus » (changements d'un seul jour).
+export function compositionDe(type, reglages, { courte = false, sans = vide, plus = vide } = {}) {
+  const l = reglages.composition?.[type] ?? P.COMPOSITION[type];
+  const jour = [...l, ...plus.filter(c => !l.includes(c))], restants = jour.filter(c => !sans.includes(c));
+  if (!courte) return restants;
+  // Version courte : les exercices prévus pour elle, complétés à trois si certains ont été retirés.
+  const prevus = jour.filter(c => P.VERSION_COURTE[type].includes(c));
+  const garde = new Set([...[...prevus, ...l.filter(c => !prevus.includes(c))].slice(0, 3), ...plus]);
+  return restants.filter(c => garde.has(c));
+}
+export function prescription(type, semaine, reglages, { passage = 0, courte = false, sans, plus, cles } = {}) {
   const allegee = estAllegee(semaine, passage, reglages);
   const ctx = { allegee, surDemande: allegee && !P.SEMAINES_ALLEGEES.includes(semaine), bloc: Math.ceil(semaine / 4), facteurs: reglages.facteurs };
-  const cles = (courte ? P.VERSION_COURTE : P.COMPOSITION)[type];
-  return cles.map((cle, i) => {
+  return (cles ?? compositionDe(type, reglages, { courte, sans, plus })).map((cle, i) => {
     let f;
     if (cle === 'couche' && (semaine <= 4 || !coucheAutorise(reglages))) {
       f = fiche('haltSol', semaine, ctx);

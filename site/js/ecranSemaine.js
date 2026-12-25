@@ -45,12 +45,12 @@ function carte(type, passage, semaine, faite) {
       <p class="doux petit-texte">${P.COURSE_BONUS}</p>
       <a class="bouton large" href="#suivi/course/nouvelle">Noter ma course</a></section>`;
   }
-  const presc = C.prescription(type, semaine, etat.reglages, { passage });
+  const jour = { passage, sans: s?.sans, plus: s?.plus }, presc = C.prescription(type, semaine, etat.reglages, jour);
   const props = propositions(presc, C.idSeance(passage, semaine, type));
   const enCours = s?.exercices.some(e => e.series.some(x => x.valide));
   return html`<section class="carte ${type}">${tete}
     <ul class="exos">${presc.map(f => { const x = !faite && props.find(p => p.f === f); return ligneExercice(f, x ? html`<div class="petit-texte"><strong>Proposition.</strong> ${texteProposition(f, x.p)}</div>` : ''); })}</ul>
-    <details><summary>Version 25 min</summary><ul class="exos">${C.prescription(type, semaine, etat.reglages, { passage, courte: true }).map(f => html`<li><div class="haut"><span>${f.nom}</span><span>${C.texteSeries(f)}<br>${C.texteCharge(f)}</span></div></li>`)}</ul><p class="doux petit-texte">Les deux derniers exercices s'enchaînent.</p></details>
+    <details><summary>Version 25 min</summary><ul class="exos">${C.prescription(type, semaine, etat.reglages, { ...jour, courte: true }).map(f => html`<li><div class="haut"><span>${f.nom}</span><span>${C.texteSeries(f)}<br>${C.texteCharge(f)}</span></div></li>`)}</ul><p class="doux petit-texte">Les deux derniers exercices s'enchaînent.</p></details>
     <a class="bouton large ${faite ? 'secondaire' : ''}" href="#seance/${semaine}/${type}">${faite ? 'Revoir la séance' : enCours ? 'Reprendre la séance' : 'Commencer'}</a></section>`;
 }
 
