@@ -32,3 +32,7 @@ Ouvrir l'adresse du site dans Safari, puis **Partager**, **Sur l'écran d'accuei
 - Fichier ajouté au site : le mettre dans la liste de `site/sw.js`. Un test le vérifie.
 - Forme des données modifiée : augmenter `VERSION_SCHEMA` et ajouter une migration.
 - Essai en local : `python3 -m http.server -d site`, puis `http://localhost:8000`.
+
+## Animations des exercices
+
+Les planches `site/mouvements/*.webp` sont calculées à l'avance avec Blender, à partir du corps 3D de MakeHuman (licence CC0, libre de droits). Les scripts sont dans `outils/` : `corps.py` prépare le mannequin, `exercices.py` décrit les poses, `rendu.py` calcule les images et `planche.py` les assemble. L'appli n'en a pas besoin pour fonctionner.

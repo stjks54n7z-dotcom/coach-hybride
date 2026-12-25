@@ -6,3 +6,4 @@ export.xml
 exportation.xml
 *.zip
 *.csv
+__pycache__/

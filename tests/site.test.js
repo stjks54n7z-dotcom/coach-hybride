@@ -8,7 +8,7 @@ const js = readdirSync(new URL('js/', site)).map(f => 'js/' + f);
 
 test('hors ligne : tous les fichiers sont dans la liste du service worker', () => {
   const sw = lire('sw.js');
-  for (const f of ['index.html', 'style.css', 'manifest.webmanifest', ...readdirSync(new URL('icones/', site)).map(f => 'icones/' + f), ...js]) assert.ok(sw.includes(`'${f}'`), f);
+  for (const f of ['index.html', 'style.css', 'manifest.webmanifest', ...readdirSync(new URL('icones/', site)).map(f => 'icones/' + f), ...readdirSync(new URL('mouvements/', site)).map(f => 'mouvements/' + f), ...js]) assert.ok(sw.includes(`'${f}'`), f);
 });
 test('confidentialité : aucune adresse externe, sécurité de contenu en place', () => {
   for (const f of ['index.html', 'style.css', 'sw.js', 'manifest.webmanifest', ...js]) assert.doesNotMatch(lire(f), /https?:\/\/|XMLHttpRequest|WebSocket|sendBeacon/, f);

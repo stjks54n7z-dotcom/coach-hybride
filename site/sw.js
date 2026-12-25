@@ -6,6 +6,7 @@ const CACHE = PREFIXE + VERSION;
 const FICHIERS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png',
+  'mouvements/squat.webp', 'mouvements/souleve.webp', 'mouvements/haltSol.webp',
   'js/animations.js', 'js/app.js', 'js/calculs.js', 'js/ecranImport.js', 'js/ecranProgramme.js', 'js/ecranReglages.js', 'js/ecranSeance.js', 'js/ecranSemaine.js',
   'js/ecranSuivi.js', 'js/graphiques.js', 'js/hevy.js', 'js/programme.js', 'js/sante.js', 'js/santeWorker.js', 'js/sauvegarde.js', 'js/stockage.js', 'js/suiviCalculs.js', 'js/ui.js',
 ];

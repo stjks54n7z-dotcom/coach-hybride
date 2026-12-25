@@ -3,7 +3,7 @@ import * as P from './programme.js';
 import { etat, enregistrer, changerReglages } from './stockage.js';
 import { html, avis, coche, icone, aller, demander } from './ui.js';
 import { trouverSeance, estFaite, historique, resumeSeries, coursesDeSemaine } from './suiviCalculs.js';
-import { ANIMATIONS, demarrer, enLecture, basculerLecture } from './animations.js';
+import { ANIMATIONS, LARGEUR, HAUTEUR, demarrer, enLecture, basculerLecture } from './animations.js';
 import { courante, detailCourse, basculer, idProposition, texteProposition } from './ecranSemaine.js';
 
 let vue = null; // séance affichée : { s, presc }
@@ -68,7 +68,8 @@ function mouvement(cle, nom) {
   if (!Object.hasOwn(ANIMATIONS, cle)) return '';
   const a = ANIMATIONS[cle], ouvert = ouverts.has(cle);
   return html`<div class="mouvement"><button class="bouton petit secondaire" id="mvt-${cle}" aria-expanded="${String(ouvert)}" data-act="mouvement" data-v="${cle}">${ouvert ? 'Masquer le mouvement' : 'Voir le mouvement'}</button>
-    ${ouvert ? html`<svg class="an" viewBox="${a.cadre ?? '0 0 240 200'}" role="img" aria-label="${nom}. ${a.description}" data-anim="${cle}"></svg>
+    ${ouvert ? html`<canvas class="an" width="${LARGEUR}" height="${HAUTEUR}" role="img" aria-label="${nom}. ${a.description}" data-anim="${cle}"></canvas>
+      <p class="petit-texte"><span class="pastille"></span>Muscles : <strong>${a.forts}</strong>. En plus clair : ${a.legers}.</p>
       <button class="bouton petit secondaire" id="lecture-${cle}" data-act="lecture" data-v="${cle}">${enLecture(cle) ? 'Pause' : 'Lire'}</button>
       <ul class="puces petit-texte">${a.reperes.map(r => html`<li>${r}</li>`)}</ul>` : ''}</div>`;
 }
