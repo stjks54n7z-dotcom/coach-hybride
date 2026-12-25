@@ -4,13 +4,14 @@ import { etat, ouvrir, noterMeta } from './stockage.js';
 import { html, avis, icone } from './ui.js';
 import * as semaine from './ecranSemaine.js';
 import * as seance from './ecranSeance.js';
+import * as minuteur from './ecranMinuteur.js';
 import * as suivi from './ecranSuivi.js';
 import * as programme from './ecranProgramme.js';
 import * as reglages from './ecranReglages.js';
 import * as imports from './ecranImport.js';
 
-const ECRANS = { semaine, seance, suivi, programme, reglages, import: imports };
-const NOMS = { semaine: 'Semaine', seance: 'Séance', suivi: 'Suivi', programme: 'Programme', reglages: 'Réglages' };
+const ECRANS = { semaine, seance, minuteur, suivi, programme, reglages, import: imports };
+const NOMS = { semaine: 'Semaine', seance: 'Séance', minuteur: 'Minuteur', suivi: 'Suivi', programme: 'Programme', reglages: 'Réglages' };
 const ecran = document.getElementById('ecran');
 let route = '', nom = 'semaine', params = [];
 
@@ -23,6 +24,7 @@ function rendre() {
   const actif = document.activeElement?.id;
   ecran.innerHTML = ECRANS[nom].rendre(params);
   document.getElementById('onglets').innerHTML = html`${Object.keys(NOMS).map(n => html`<a href="#${n}" ${n === (nom === 'import' ? 'reglages' : nom) ? html`aria-current="page"` : ''}>${icone(n)}${NOMS[n]}</a>`)}`;
+  if (nom !== 'minuteur') document.body.classList.remove('plein');
   document.title = `${NOMS[nom] ?? 'Import'} - Coach hybride`;
   if (change) { scrollTo(0, 0); ecran.focus({ preventScroll: true }); }
   else if (actif && actif !== 'ecran') document.getElementById(actif)?.focus({ preventScroll: true });
@@ -104,6 +106,7 @@ try {
   await ouvrir();
   rendre();
   afficherRepos();
+  minuteur.reprendre();
 } catch (e) {
   console.error(e);
   ecran.innerHTML = html`<div class="entete"><h1>Coach hybride</h1></div><div class="contenu"><p class="note">Impossible d'ouvrir tes données (${e?.message ?? e}). Ferme complètement l'appli puis rouvre-la. En navigation privée, l'enregistrement peut être bloqué.</p></div>`;

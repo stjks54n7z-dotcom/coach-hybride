@@ -1,5 +1,6 @@
 // Forme des données, migrations, export et import. Fonctions pures.
 import { dateValide, dateLocale, lundiDe, nouvelleReprise } from './calculs.js';
+import { minuteurDefaut, normaliserMinuteur } from './wod.js';
 import { DEFAUTS, EXERCICES, TYPES_COURSE } from './programme.js';
 
 export const VERSION_SCHEMA = 1;
@@ -14,7 +15,7 @@ export function migrer(donnees, version, migrations = MIGRATIONS) {
 
 export const reglagesDefaut = () => ({
   modifieLe: 0, reprises: [{ debut: DEFAUTS.debut, semaine: 1 }], temps5km: DEFAUTS.temps5km,
-  epauleSensible: true, accordKine: false, facteurs: {}, allegees: [], ignores: [],
+  epauleSensible: true, accordKine: false, facteurs: {}, allegees: [], ignores: [], minuteur: minuteurDefaut(),
 });
 
 /* ---------- Contrôle de chaque champ : un fichier importé peut contenir n'importe quoi ---------- */
@@ -70,7 +71,7 @@ export function normaliserReglages(r) {
   for (const [c, f] of Object.entries(r.facteurs ?? {})) if (Object.hasOwn(EXERCICES, c) && num(f, -1000, 1000) != null) facteurs[c] = f;
   const textes = x => liste(x).filter(idOk).slice(-500);
   return { modifieLe: temps(r.modifieLe), reprises: reprises.length ? reprises : d.reprises, temps5km: num(r.temps5km, 600, 7200) ?? d.temps5km,
-    epauleSensible: r.epauleSensible !== false, accordKine: r.accordKine === true, facteurs, allegees: textes(r.allegees), ignores: textes(r.ignores) };
+    epauleSensible: r.epauleSensible !== false, accordKine: r.accordKine === true, facteurs, allegees: textes(r.allegees), ignores: textes(r.ignores), minuteur: normaliserMinuteur(r.minuteur) };
 }
 
 /* ---------- Export ---------- */

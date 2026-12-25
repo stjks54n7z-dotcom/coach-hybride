@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as S from '../site/js/sauvegarde.js';
 
 const exemple = () => ({
-  reglages: { modifieLe: 5, reprises: [{ debut: '2026-12-28', semaine: 1 }, { debut: '2027-02-15', semaine: 3 }], temps5km: 1600, epauleSensible: false, accordKine: true, facteurs: { squat: 0.75, landmine: 2.5 }, allegees: ['1-6'], ignores: ['test5-x-1600'] },
+  reglages: { modifieLe: 5, reprises: [{ debut: '2026-12-28', semaine: 1 }, { debut: '2027-02-15', semaine: 3 }], temps5km: 1600, epauleSensible: false, accordKine: true, facteurs: { squat: 0.75, landmine: 2.5 }, allegees: ['1-6'], ignores: ['test5-x-1600'], minuteur: { prepa: 5, volume: 60, seul: true, sons: { compte: 'double', depart: 'sifflet', repos: 'aucun', dix: 'bip', fin: 'corne' }, derniers: { emom: { mode: 'emom', intervalle: 90, tours: 12 } }, favoris: [{ nom: 'Essai <b>', config: { mode: 'perso', tours: 2, blocs: [{ nom: 'Corde', duree: 45, genre: 'travail' }, { nom: '', duree: 15, genre: 'repos' }] } }] } },
   seances: [{ id: '0-1-A', passage: 0, semaine: 1, type: 'A', date: '2027-01-01', faite: true, courte: false, allegee: false, modifieLe: 10,
     exercices: [{ emplacement: 'squat', cle: 'presse', prevu: { series: 5, repsMin: 5, repsMax: 5, charge: null, test: false }, series: [{ charge: 101.25, reps: 5, rpe: 7.5, valide: true }, { charge: null, reps: null, rpe: null, valide: false }] }] }],
   courses: [{ id: 'c1', date: '2027-01-02', type: 'facile', km: 5.43, secondes: 2400, fcMoy: 140, fcMax: null, effort: 4, note: '<b>"Vent" & pluie</b>\nfin', source: 'saisie', modifieLe: 11 }],
