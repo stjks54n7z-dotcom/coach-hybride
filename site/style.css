@@ -125,3 +125,13 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-nu
 dialog { border: 0; border-radius: 14px; padding: 20px; width: min(calc(100% - 32px), 440px); max-height: 82vh; overflow: auto; background: var(--carte); color: var(--encre); } dialog::backdrop { background: rgb(0 0 0 / .55); }
 dialog .corps { margin: 12px 0 18px; display: grid; gap: 10px; }
 @media print { #bas { display: none; } }
+
+/* Animations des exercices */
+.mouvement { display: grid; gap: 10px; }
+.an { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; background: var(--creux); border-radius: 10px; --disque: var(--a); }
+.B .an { --disque: var(--b); } .C .an { --disque: var(--c); }
+.an polyline, .an path { fill: none; stroke: var(--encre); stroke-linecap: round; stroke-linejoin: round; }
+.an .an-dos { stroke-width: 15; } .an .an-jambe { stroke-width: 11; } .an .an-pied { stroke-width: 8; } .an .an-bras { stroke-width: 7.5; }
+.an .contour { stroke: var(--creux); } .an .an-dos.contour { stroke-width: 18; } .an .an-jambe.contour { stroke-width: 14; } .an .an-pied.contour { stroke-width: 11; } .an .an-bras.contour { stroke-width: 12; }
+.an-tete { fill: var(--encre); } .an-disque { fill: var(--disque); } .an-moyeu { fill: var(--creux); } .an-barre { fill: var(--bord); stroke: var(--creux); stroke-width: 1.5; }
+.an .an-manche { stroke: var(--bord); stroke-width: 4; } .an .an-sol { stroke: var(--bord); stroke-width: 2; } .an-fantome { opacity: .22; }

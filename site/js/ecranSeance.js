@@ -3,10 +3,13 @@ import * as P from './programme.js';
 import { etat, enregistrer, changerReglages } from './stockage.js';
 import { html, avis, coche, icone, aller, demander } from './ui.js';
 import { trouverSeance, estFaite, historique, resumeSeries, coursesDeSemaine } from './suiviCalculs.js';
+import { ANIMATIONS, demarrer, enLecture, basculerLecture } from './animations.js';
 import { courante, detailCourse, basculer, idProposition, texteProposition } from './ecranSemaine.js';
 
 let vue = null; // séance affichée : { s, presc }
 let focus = null; // série en cours de réglage, « exercice-série »
+
+const ouverts = new Set(); // exercices dont l'animation est affichée
 
 const aNotes = s => s.exercices.some(e => e.series.some(x => x.valide));
 const reference = f => ({ series: f.series, repsMin: f.repsMin, repsMax: f.repsMax, charge: f.charge, test: f.test });
@@ -61,6 +64,15 @@ function ligneSerie(e, f, i, j) {
   return html`<div class="serie ${x.valide ? 'valide' : ''}"><span class="num" aria-hidden="true">${j + 1}</span>${champ('charge', 'Charge en kg', 'decimal')}${champ('reps', f.duree ? 'Secondes' : 'Reps', 'numeric')}${champ('rpe', 'RPE', 'decimal')}${coche(x.valide, 'valider', id, `Série ${j + 1} validée, ${f.nom}`)}</div>`;
 }
 
+function mouvement(cle, nom) {
+  if (!Object.hasOwn(ANIMATIONS, cle)) return '';
+  const a = ANIMATIONS[cle], ouvert = ouverts.has(cle);
+  return html`<div class="mouvement"><button class="bouton petit secondaire" id="mvt-${cle}" aria-expanded="${String(ouvert)}" data-act="mouvement" data-v="${cle}">${ouvert ? 'Masquer le mouvement' : 'Voir le mouvement'}</button>
+    ${ouvert ? html`<svg class="an" viewBox="${a.cadre ?? '0 0 240 200'}" role="img" aria-label="${nom}. ${a.description}" data-anim="${cle}"></svg>
+      <button class="bouton petit secondaire" id="lecture-${cle}" data-act="lecture" data-v="${cle}">${enLecture(cle) ? 'Pause' : 'Lire'}</button>
+      <ul class="puces petit-texte">${a.reperes.map(r => html`<li>${r}</li>`)}</ul>` : ''}</div>`;
+}
+
 function carteExercice(e, i) {
   const { s } = vue, { f0, f } = ficheDe(s, e);
   const h = historique(etat, f.cle, { saufId: s.id, importees: true })[0];
@@ -78,6 +90,7 @@ function carteExercice(e, i) {
     ${gene > C.SEUIL_EPAULE && f0.alt ? html`<div class="note"><p>Gêne à l'épaule notée à ${C.nombre(gene)}/10. L'alternative est conseillée : ${P.EXERCICES[f0.alt].nom}.</p></div>` : ''}
     ${montrer ? html`<div class="note"><p><strong>Proposition.</strong> ${texteProposition(f, p)}</p><div class="rangee"><button class="bouton petit" data-act="appliquer" data-v="${i}">Appliquer</button><button class="bouton petit secondaire" data-act="refuser" data-v="${i}">${f.charge == null ? 'Non merci' : 'Garder le plan'}</button></div></div>` : ''}
     ${alternatives.length > 1 ? html`<div class="segments" role="group" aria-label="Exercice choisi">${alternatives.map(c => html`<button id="alt-${i}-${c}" aria-pressed="${c === e.cle ? 'true' : 'false'}" data-act="alternative" data-v="${i}-${c}">${P.EXERCICES[c].nom}</button>`)}</div>` : ''}
+    ${mouvement(f.cle, f.nom)}
     <div class="series"><div class="serie tetes" aria-hidden="true"><span></span><span>${f.unite === 'paire' ? 'kg, chacun' : f.unite === 'ajout' ? 'kg ajoutés' : 'kg'}</span><span>${f.duree ? 'secondes' : f.parJambe ? 'reps/jambe' : 'reps'}</span><span>RPE</span><span>Fait</span></div>
       ${e.series.map((_, j) => html`${ligneSerie(e, f, i, j)}${j === active && f.unite !== 'aucune' ? html`<div class="pas" role="group" aria-label="Régler la charge de la série ${j + 1}">${[-2.5, -1.25, 1.25, 2.5].map(d => html`<button id="pas-${i}-${d}" data-act="pas" data-v="${i}/${j}/${d}" aria-label="${d > 0 ? 'Ajouter' : 'Retirer'} ${C.nombre(Math.abs(d))} kg">${d > 0 ? '+' : '-'}${C.nombre(Math.abs(d))}</button>`)}</div>` : ''}`)}</div>
     <div class="rangee">${autreCharge ? html`<button class="bouton petit secondaire" data-act="prevue" data-v="${i}">Mettre la charge prévue : ${C.texteCharge({ ...f, chargeMax: null })}</button>` : ''}<button class="bouton petit secondaire" data-act="ajouter" data-v="${i}">Ajouter une série</button></div></section>`;
@@ -110,6 +123,7 @@ export function rendre([sem, type]) {
   const id = C.idSeance(C.passageDe(etat.reglages.reprises, sem), sem, type);
   if (vue?.s.id !== id) focus = null;
   vue = preparer(sem, type);
+  if (ouverts.size) demarrer();
   const { s } = vue;
   return html`${tete}<div class="contenu">
     <div class="segments" role="group" aria-label="Version"><button id="v-complete" aria-pressed="${String(!s.courte)}" data-act="version" data-v="">Complète</button><button id="v-courte" aria-pressed="${String(s.courte)}" data-act="version" data-v="1">25 min</button></div>
@@ -122,6 +136,8 @@ export function rendre([sem, type]) {
 
 const aVenir = (e, depuis = 0) => e.series.filter((x, j) => j >= depuis && !x.valide);
 export const actions = {
+  mouvement(cle, { rendre }) { if (!ouverts.delete(cle)) ouverts.add(cle); rendre(); },
+  lecture(cle, _, bouton) { bouton.textContent = basculerLecture(cle) ? 'Pause' : 'Lire'; },
   async cocherR(_, { rendre }) { await basculer(vue.s.semaine, 'R'); rendre(); },
   async version(v, { rendre }) { vue.s.courte = !!v; composer(vue.s, true); focus = null; await garder(); rendre(); },
   // Pendant la frappe : on enregistre sans redessiner, pour ne pas fermer le clavier.
